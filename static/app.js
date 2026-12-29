@@ -5,6 +5,7 @@ const discountLabel = document.getElementById("discount-label");
 const rows = document.getElementById("rows");
 const chart = document.getElementById("chart");
 const notShown = document.getElementById("not-shown");
+const picker = document.getElementById("picker");
 
 // Chart size and the empty space around the plot for axis labels
 const WIDTH = 640;
@@ -27,17 +28,80 @@ function gapText(gap) {
   if (gap === null) {
     return "-";
   }
-  return (gap > 0 ? "+" : "") + percent(gap);
+  // An arrow as well as the color, so the meaning does not rely on seeing red and green
+  return (gap > 0 ? "▲ +" : "▼ ") + percent(gap);
 }
+
+// "up" (green) if it grew faster than its price needs, "down" (red) if not, "flat" if no answer
+function gapClass(gap) {
+  if (gap === null) {
+    return "flat";
+  }
+  return gap > 0 ? "up" : "down";
+}
+
+// Every company from the last request, and the tickers the user has ticked
+let allCompanies = [];
+const picked = new Set();
 
 async function load() {
   discountLabel.textContent = slider.value + "%";
   const discount = slider.value / 100;
   const response = await fetch(`/api/companies?discount=${discount}`);
-  const companies = await response.json();
-  drawTable(companies);
-  drawChart(companies);
+  allCompanies = await response.json();
+
+  // The first time, tick every company and build the tick boxes
+  if (picked.size === 0 && !picker.hasChildNodes()) {
+    for (const company of allCompanies) {
+      picked.add(company.symbol);
+    }
+    drawPicker();
+  }
+  render();
 }
+
+// Redraw the table and chart with only the ticked companies (no new request needed)
+function render() {
+  const chosen = allCompanies.filter((c) => picked.has(c.symbol));
+  drawTable(chosen);
+  drawChart(chosen);
+}
+
+// One tick box per company
+function drawPicker() {
+  picker.replaceChildren();
+  for (const company of allCompanies) {
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = picked.has(company.symbol);
+    box.addEventListener("change", () => {
+      if (box.checked) {
+        picked.add(company.symbol);
+      } else {
+        picked.delete(company.symbol);
+      }
+      render();
+    });
+    label.append(box, " " + company.symbol);
+    label.title = company.name;
+    picker.appendChild(label);
+  }
+}
+
+// The "All" and "None" buttons tick or untick every box
+function pickAll(on) {
+  picked.clear();
+  if (on) {
+    for (const company of allCompanies) {
+      picked.add(company.symbol);
+    }
+  }
+  drawPicker();
+  render();
+}
+document.getElementById("pick-all").addEventListener("click", () => pickAll(true));
+document.getElementById("pick-none").addEventListener("click", () => pickAll(false));
 
 function drawTable(companies) {
   rows.replaceChildren();
@@ -46,7 +110,7 @@ function drawTable(companies) {
     addCell(row, company.name, "");
     addCell(row, percent(company.needed), "number");
     addCell(row, percent(company.delivered), "number");
-    addCell(row, gapText(company.gap), "number");
+    addCell(row, gapText(company.gap), "number " + gapClass(company.gap));
     addCell(row, company.warnings.join(" "), "warning");
 
     const cell = document.createElement("td");
@@ -107,9 +171,16 @@ function drawChart(companies) {
 
   // Each axis gets its own range, in whole steps of 10%, always including 0%
   const xLow = Math.floor(Math.min(0, ...shown.map((c) => c.delivered)) * 10);
-  const xHigh = Math.ceil(Math.max(0, ...shown.map((c) => c.delivered)) * 10);
+  let xHigh = Math.ceil(Math.max(0, ...shown.map((c) => c.delivered)) * 10);
   const yLow = Math.floor(Math.min(0, ...shown.map((c) => c.needed)) * 10);
-  const yHigh = Math.ceil(Math.max(0, ...shown.map((c) => c.needed)) * 10);
+  let yHigh = Math.ceil(Math.max(0, ...shown.map((c) => c.needed)) * 10);
+  // With nothing picked both ends are 0%, so widen the range to avoid dividing by zero
+  if (xHigh === xLow) {
+    xHigh = xLow + 1;
+  }
+  if (yHigh === yLow) {
+    yHigh = yLow + 1;
+  }
 
   // Turn a growth rate into a pixel position
   const x = (v) => LEFT + ((v * 10 - xLow) / (xHigh - xLow)) * (WIDTH - LEFT - RIGHT);
@@ -147,7 +218,7 @@ function drawChart(companies) {
   for (const c of shown) {
     const cx = x(c.delivered);
     const cy = y(c.needed);
-    const dot = svg("circle", { cx: cx, cy: cy, r: 6, class: "dot" }, chart);
+    const dot = svg("circle", { cx: cx, cy: cy, r: 6, class: "dot " + gapClass(c.gap) }, chart);
     // Hover text
     svg("title", {}, dot).textContent =
       `${c.name}: needs ${percent(c.needed)} a year, delivered ${percent(c.delivered)}`;
