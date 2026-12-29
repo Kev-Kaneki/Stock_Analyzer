@@ -1,0 +1,10 @@
+# Private Python folder that uv creates; anyone can rebuild it with "uv sync"
+.venv/
+
+# Files Python and the tools create while running
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Secret keys for the model in step 8; must never go online
+.env
