@@ -73,7 +73,9 @@ def compare(company, discount):
     if cash_flow < 0:
         warnings.append("Free cash flow is negative, so no growth rate can justify the price.")
     elif cash_flow < LOW_CASH_SHARE * company["ocf"]:
-        warnings.append("Free cash flow is under 40% of operating cash flow, so heavy spending makes it a shaky base.")
+        warnings.append(
+            "Free cash flow is under 40% of operating cash flow, so heavy spending makes it a shaky base."
+        )
 
     return {
         "symbol": company["symbol"],
