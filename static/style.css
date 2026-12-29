@@ -49,3 +49,12 @@ th { color: var(--text-soft); font-weight: 600; }
 /* Numbers line up by digit and sit on the right */
 .number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 td.warning { color: var(--text-soft); font-size: 0.85rem; }
+
+button { font: inherit; font-size: 0.85rem; padding: 4px 10px; cursor: pointer; }
+.explanation {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--dot);
+  background: #f5f8fc;
+}
+.explanation p { margin: 0 0 6px; }

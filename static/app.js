@@ -48,8 +48,34 @@ function drawTable(companies) {
     addCell(row, percent(company.delivered), "number");
     addCell(row, gapText(company.gap), "number");
     addCell(row, company.warnings.join(" "), "warning");
+
+    const cell = document.createElement("td");
+    const button = document.createElement("button");
+    button.textContent = "Explain";
+    button.addEventListener("click", () => showExplanation(company));
+    cell.appendChild(button);
+    row.appendChild(cell);
+
     rows.appendChild(row);
   }
+}
+
+// Ask Python for a plain words explanation of one company and show it above the table
+async function showExplanation(company) {
+  const box = document.getElementById("explanation");
+  const text = document.getElementById("explanation-text");
+  const source = document.getElementById("explanation-source");
+  box.hidden = false;
+  text.textContent = "Writing an explanation of " + company.name + "...";
+  source.textContent = "";
+
+  const discount = slider.value / 100;
+  const response = await fetch(`/api/explain/${company.symbol}?discount=${discount}`);
+  const result = await response.json();
+  text.textContent = result.text;
+  source.textContent = result.source === "model"
+    ? "Written by a language model from the numbers on this page, and checked for invented numbers."
+    : "Plain template: the model was unavailable or used a number that is not on this page.";
 }
 
 function addCell(row, text, className) {

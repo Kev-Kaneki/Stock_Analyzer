@@ -5,11 +5,12 @@ Run with: uv run uvicorn server:app --reload
 
 from pathlib import Path
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from companies import load_companies
+from explain import explain
 from valuation import compare
 
 STATIC = Path(__file__).parent / "static"
@@ -32,3 +33,11 @@ def home():
 def companies(discount: float = Query(0.10, ge=0.06, le=0.20)):
     """Growth needed against growth delivered, for every company, at one discount rate."""
     return [compare(company, discount) for company in COMPANIES.values()]
+
+
+@app.get("/api/explain/{symbol}")
+def explain_company(symbol: str, discount: float = Query(0.10, ge=0.06, le=0.20)):
+    """A plain words explanation of one company, checked so it only uses Python's numbers."""
+    if symbol not in COMPANIES:
+        raise HTTPException(status_code=404, detail="Unknown company")
+    return explain(compare(COMPANIES[symbol], discount), discount)
