@@ -20,6 +20,11 @@
         Discount rate <strong id="discount-label">10%</strong>
         <input id="discount" type="range" min="6" max="20" step="0.5" value="10">
       </label>
+      <label class="control capm-control" for="capm">
+        <input id="capm" type="checkbox">
+        Use each company's own rate (CAPM)
+      </label>
+      <p class="note" id="capm-note" hidden></p>
       <div id="picker" class="picker"></div>
       <button id="pick-all" type="button">All</button>
       <button id="pick-none" type="button">None</button>
@@ -36,6 +41,22 @@
       <p class="note" id="not-shown"></p>
     </section>
 
+    <section class="card">
+      <h2>Compare picks with AI</h2>
+      <p class="note">
+        Tick up to 4 companies above. A language model compares them using only facts from this
+        app, SEC 8-K filings and Yahoo Finance prices, and must cite a source for every point.
+        Any number or source it makes up is caught.
+      </p>
+      <button id="compare-button" type="button">Compare ticked companies</button>
+      <div id="compare-result" hidden>
+        <p id="compare-text" class="compare-text"></p>
+        <p id="compare-source" class="note"></p>
+        <h2 class="sub">Sources</h2>
+        <ol id="compare-sources" class="sources"></ol>
+      </div>
+    </section>
+
     <section class="card" id="details" hidden>
       <div class="details-head">
         <div>
@@ -48,6 +69,11 @@
         </div>
       </div>
       <svg id="price-chart" viewBox="0 0 640 260" role="img" aria-label="Price over the past year"></svg>
+      <label class="control price-control" for="price-slider">
+        Drag to see the price on a date
+        <input id="price-slider" type="range" min="0" max="1" step="1" value="1">
+        <strong id="price-readout"></strong>
+      </label>
       <h2 class="sub">Sensitivity: growth needed per year</h2>
       <p class="note">How the answer moves if you change the assumptions. The highlighted cell is the default.</p>
       <div class="table-wrap">
@@ -66,6 +92,7 @@
           <thead>
             <tr>
               <th>Company</th>
+              <th class="number">Discount</th>
               <th class="number">Growth needed</th>
               <th class="number">Growth delivered</th>
               <th class="number">Gap</th>

@@ -7,7 +7,7 @@ market.json is refreshed with new prices.
 from pytest import approx
 
 from companies import load_companies
-from valuation import company_value, compare, growth_needed, sensitivity
+from valuation import capm_discount, company_value, compare, growth_needed, sensitivity
 
 
 def sample_company(fcf=100, ocf=150, growth=10):
@@ -66,6 +66,14 @@ def test_sensitivity_table():
     assert table["rows"][1]["needed"][1] == approx(0.0771, abs=0.0001)
     # A higher discount rate always needs more growth
     assert table["rows"][2]["needed"][1] > table["rows"][1]["needed"][1]
+
+
+def test_capm_discount():
+    # 4% risk free plus beta 1.0 times the 5% market premium
+    assert capm_discount(1.0, 0.04) == approx(0.09)
+    # A very low beta is kept at the 6% floor, a very high one at the 20% ceiling
+    assert capm_discount(-0.5, 0.04) == 0.06
+    assert capm_discount(4.0, 0.05) == 0.20
 
 
 def test_every_real_company_works():

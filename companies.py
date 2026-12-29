@@ -14,6 +14,13 @@ def load_companies():
     return data["stocks"]
 
 
+def load_risk_free():
+    """The 10-year US Treasury yield as a decimal (5.04 in the file becomes 0.0504)."""
+    with open(DATA_FILE, encoding="utf-8") as f:
+        data = json.load(f)
+    return data["index"]["^TNX"]["v"] / 100
+
+
 if __name__ == "__main__":
     companies = load_companies()
     print(len(companies), "companies")

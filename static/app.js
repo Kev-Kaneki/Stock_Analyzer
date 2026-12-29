@@ -40,14 +40,33 @@ function gapClass(gap) {
   return gap > 0 ? "up" : "down";
 }
 
+// The discount part of every request: the slider's rate, and whether to use CAPM instead
+const capmBox = document.getElementById("capm");
+function rateQuery() {
+  return `discount=${slider.value / 100}&capm=${capmBox.checked}`;
+}
+
+// Switching CAPM on shows its inputs (from Python) and reloads every company
+capmBox.addEventListener("change", async () => {
+  const note = document.getElementById("capm-note");
+  note.hidden = !capmBox.checked;
+  if (capmBox.checked) {
+    const inputs = await (await fetch("/api/capm")).json();
+    note.textContent =
+      `Each rate = 10-year Treasury yield (${(inputs.risk_free * 100).toFixed(2)}%) + beta x market premium ` +
+      `(${percent(inputs.market_premium)}, an assumption), kept between 6% and 20%.`;
+  }
+  load();
+});
+
 // Every company from the last request, and the tickers the user has ticked
 let allCompanies = [];
 const picked = new Set();
 
 async function load() {
-  discountLabel.textContent = slider.value + "%";
-  const discount = slider.value / 100;
-  const response = await fetch(`/api/companies?discount=${discount}`);
+  discountLabel.textContent = capmBox.checked ? "CAPM" : slider.value + "%";
+  slider.disabled = capmBox.checked;
+  const response = await fetch(`/api/companies?${rateQuery()}`);
   allCompanies = await response.json();
 
   // The first time, tick every company and build the tick boxes
@@ -108,6 +127,7 @@ function drawTable(companies) {
   for (const company of companies) {
     const row = document.createElement("tr");
     addCell(row, company.name, "");
+    addCell(row, percent(company.discount), "number");
     addCell(row, percent(company.needed), "number");
     addCell(row, percent(company.delivered), "number");
     addCell(row, gapText(company.gap), "number " + gapClass(company.gap));
@@ -137,8 +157,7 @@ async function showExplanation(company) {
   text.textContent = "Writing an explanation of " + company.name + "...";
   source.textContent = "";
 
-  const discount = slider.value / 100;
-  const response = await fetch(`/api/explain/${company.symbol}?discount=${discount}`);
+  const response = await fetch(`/api/explain/${company.symbol}?${rateQuery()}`);
   const result = await response.json();
   text.textContent = result.text;
   source.textContent = result.source === "model"
@@ -306,6 +325,27 @@ function drawPriceChart(history, direction) {
     const point = svg("circle", { cx: x(i), cy: y(p), r: 4, class: "hover-point" }, chartArea);
     svg("title", {}, point).textContent = `${dates[i]}: $${p.toFixed(2)}`;
   });
+
+  // A dashed line and a dot that follow the slider below the chart
+  const markerLine = svg("line", { y1: top, y2: floor, class: "marker-line" }, chartArea);
+  const markerDot = svg("circle", { r: 5, class: "marker-dot" }, chartArea);
+  const priceSlider = document.getElementById("price-slider");
+  const readout = document.getElementById("price-readout");
+
+  function moveMarker() {
+    const i = Number(priceSlider.value);
+    markerLine.setAttribute("x1", x(i));
+    markerLine.setAttribute("x2", x(i));
+    markerDot.setAttribute("cx", x(i));
+    markerDot.setAttribute("cy", y(prices[i]));
+    readout.textContent = `${dates[i]}: $${prices[i].toFixed(2)}`;
+  }
+
+  // One slider step per saved price, starting at the latest one
+  priceSlider.max = last;
+  priceSlider.value = last;
+  priceSlider.oninput = moveMarker;
+  moveMarker();
 }
 
 // Rows are discount rates, columns are long run growth rates
@@ -336,6 +376,44 @@ function addHeading(row, text) {
   cell.textContent = text;
   row.appendChild(cell);
 }
+
+// Ask Python to compare the ticked companies, then show the answer and its numbered sources
+async function comparePicks() {
+  const result = document.getElementById("compare-result");
+  const text = document.getElementById("compare-text");
+  const source = document.getElementById("compare-source");
+  const list = document.getElementById("compare-sources");
+  result.hidden = false;
+  list.replaceChildren();
+  source.textContent = "";
+
+  const symbols = [...picked];
+  if (symbols.length < 1 || symbols.length > 4) {
+    text.textContent = "Tick between 1 and 4 companies first.";
+    return;
+  }
+  text.textContent = "Comparing " + symbols.join(", ") + "... this can take a little while.";
+
+  const response = await fetch(`/api/compare?symbols=${symbols.join(",")}&${rateQuery()}`);
+  const answer = await response.json();
+
+  text.textContent = answer.text;
+  source.textContent = answer.source === "model"
+    ? "Written by a language model, checked: every paragraph cites a source, and every number and source is real."
+    : "Plain list of facts: the model was unavailable or failed the checks twice.";
+
+  for (const item of answer.sources) {
+    const line = document.createElement("li");
+    const link = document.createElement("a");
+    link.href = item.url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = item.label;
+    line.append("[" + item.id + "] ", link);
+    list.appendChild(line);
+  }
+}
+document.getElementById("compare-button").addEventListener("click", comparePicks);
 
 // Redraw whenever the slider moves, and once when the page opens
 slider.addEventListener("input", load);

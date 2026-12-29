@@ -86,7 +86,25 @@ def compare(company, discount):
         "delivered": delivered,
         "gap": gap,
         "warnings": warnings,
+        "discount": discount,
     }
+
+
+# CAPM: a riskier stock (higher beta) gets a higher discount rate.
+# The market premium is an assumption, not data: common textbook choices are about 4% to 6%.
+MARKET_PREMIUM = 0.05
+# Same limits as the page's slider. Below 2.5% the terminal value formula would break.
+LOWEST_DISCOUNT = 0.06
+HIGHEST_DISCOUNT = 0.20
+
+
+def capm_discount(beta, risk_free):
+    """Discount rate for one company: risk free rate plus beta times the market premium.
+
+    Kept between 6% and 20%, because betas measured over two years can be noisy.
+    """
+    rate = risk_free + beta * MARKET_PREMIUM
+    return min(max(rate, LOWEST_DISCOUNT), HIGHEST_DISCOUNT)
 
 
 # The assumptions the sensitivity table tries, around our defaults of 10% and 2.5%

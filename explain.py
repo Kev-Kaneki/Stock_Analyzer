@@ -16,6 +16,9 @@ DEFAULT_SETTINGS = {
     "MODEL_URL": "http://127.0.0.1:1234/v1",
     "MODEL_NAME": "google/gemma-4-e4b",
     "MODEL_KEY": "not-needed",
+    # "none" switches off the model's hidden thinking: about 3 times faster on this laptop, and
+    # Python checks every answer anyway. Leave it empty for servers that do not support it.
+    "MODEL_REASONING": "none",
 }
 
 # A number like 9.5, -6.2 or 3,384 (commas allowed inside, so "3,384" is one number)
@@ -86,13 +89,21 @@ def made_up_numbers(text, facts):
     return sorted(numbers_in(text) - allowed)
 
 
+def request_body(settings, messages):
+    """What we send to the model server."""
+    body = {"model": settings["MODEL_NAME"], "messages": messages, "temperature": 0.2}
+    if settings["MODEL_REASONING"]:
+        body["reasoning_effort"] = settings["MODEL_REASONING"]
+    return body
+
+
 def ask_model(messages):
     """Send the messages to an OpenAI compatible server and return its reply text."""
     settings = load_settings()
     response = httpx.post(
         settings["MODEL_URL"] + "/chat/completions",
         headers={"Authorization": "Bearer " + settings["MODEL_KEY"]},
-        json={"model": settings["MODEL_NAME"], "messages": messages, "temperature": 0.2},
+        json=request_body(settings, messages),
         timeout=120,
     )
     response.raise_for_status()
