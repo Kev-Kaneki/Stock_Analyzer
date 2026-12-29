@@ -1,4 +1,4 @@
-"""Builds market.json from Yahoo Finance prices and SEC EDGAR filings. Run, then run build.py."""
+"""Builds market.json from Yahoo Finance prices and SEC EDGAR filings. Run with: uv run python fetch_data.py"""
 from concurrent.futures import ThreadPoolExecutor
 import json, pathlib, time, subprocess, datetime as dt, urllib.parse
 here = pathlib.Path(__file__).parent
@@ -25,7 +25,7 @@ today = dt.date.today(); yr = (today - dt.timedelta(365)).isoformat(); jan = f"{
 out = {"index": {}, "etf": {}, "stocks": {}}
 IDX = ["^GSPC", "^IXIC", "^DJI", "^VIX", "^TNX", "^SOX"]
 ETF = ["XLC", "XLY", "XLP", "XLE", "XLF", "XLV", "XLI", "XLK", "XLB", "XLRE", "XLU"]
-T = {"NVDA": (1045810, "Semiconductors"), "AAPL": (320193, "Consumer electronics"), "MSFT": (789019, "Software"), "GOOGL": (1652044, "Internet"), "AMZN": (1018724, "Internet retail"), "OXY": (797468, "Oil and gas"), "LMT": (936468, "Defense"), "WMT": (104169, "Retail"), "JNJ": (200406, "Drugs"), "KO": (21344, "Drinks")}
+T = {"NVDA": (1045810, "Semiconductors"), "AAPL": (320193, "Consumer electronics"), "MSFT": (789019, "Software"), "GOOGL": (1652044, "Internet"), "AMZN": (1018724, "Internet retail"), "OXY": (797468, "Oil and gas"), "LMT": (936468, "Defense"), "WMT": (104169, "Retail"), "JNJ": (200406, "Drugs"), "KO": (21344, "Drinks"), "AMD": (2488, "Semiconductors")}
 SECT = {k: n for n, v in {"Information Technology": "NVDA AAPL MSFT AMD PLTR", "Communication Services": "GOOGL META NFLX", "Consumer Discretionary": "AMZN TSLA", "Energy": "SLB OXY VLO", "Industrials": "LMT RTX GE", "Consumer Staples": "WMT COST KO", "Health Care": "JNJ MRK"}.items() for k in v.split()}
 pool = ThreadPoolExecutor(6)
 CH = dict(zip(IDX + ETF + list(T), pool.map(chart, IDX + ETF + list(T))))

@@ -1,9 +1,27 @@
-"""Tests for valuation.py. Run with: uv run pytest"""
+"""Tests for valuation.py. Run with: uv run pytest
+
+Most tests use a made-up sample company with fixed numbers, so they keep passing when
+market.json is refreshed with new prices.
+"""
 
 from pytest import approx
 
 from companies import load_companies
 from valuation import company_value, compare, growth_needed
+
+
+def sample_company(fcf=100, ocf=150, growth=10):
+    """A made-up company whose price tag is 2100 + 100 - 200 = 2000."""
+    return {
+        "symbol": "TEST",
+        "name": "Test Company",
+        "marketCap": 2100,
+        "debt": 100,
+        "cash": 200,
+        "fcf": fcf,
+        "ocf": ocf,
+        "growth": growth,
+    }
 
 
 def test_company_value_with_no_growth():
@@ -20,13 +38,28 @@ def test_growth_needed_is_none_without_cash_flow():
     assert growth_needed(2000, -50, 0.10) is None
 
 
-def test_compare_real_companies():
-    companies = load_companies()
-    assert compare(companies["NVDA"], 0.10)["needed"] == approx(0.095, abs=0.001)
-    assert compare(companies["AAPL"], 0.10)["needed"] == approx(0.159, abs=0.001)
-    assert compare(companies["KO"], 0.10)["needed"] == approx(0.133, abs=0.001)
+def test_compare_sample_company():
+    result = compare(sample_company(), 0.10)
+    assert result["price_tag"] == 2000
+    assert result["needed"] == approx(0.0771, abs=0.0001)
+    assert result["delivered"] == approx(0.10)
+    assert result["gap"] == approx(0.10 - 0.0771, abs=0.0001)
+    assert result["warnings"] == []
 
-    amazon = compare(companies["AMZN"], 0.10)
-    assert amazon["needed"] is None
-    assert amazon["gap"] is None
-    assert len(amazon["warnings"]) == 1
+
+def test_compare_warnings():
+    burning_cash = compare(sample_company(fcf=-50), 0.10)
+    assert burning_cash["needed"] is None
+    assert burning_cash["gap"] is None
+    assert len(burning_cash["warnings"]) == 1
+
+    # Free cash flow of 100 is under 40% of operating cash flow of 300
+    heavy_spending = compare(sample_company(ocf=300), 0.10)
+    assert len(heavy_spending["warnings"]) == 1
+
+
+def test_every_real_company_works():
+    # Whatever the latest prices are, every company gives an answer in range or None
+    for company in load_companies().values():
+        needed = compare(company, 0.10)["needed"]
+        assert needed is None or -0.5 <= needed <= 1.0
