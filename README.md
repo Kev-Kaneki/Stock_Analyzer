@@ -1,5 +1,7 @@
 # Stock Analyzer
 
+![Tests](https://github.com/Kev-Kaneki/Stock_Analyzer/actions/workflows/tests.yml/badge.svg)
+
 A stock price is a bet on future growth. This app works backwards from a company's price to the
 yearly growth in free cash flow that the price needs (a reverse discounted cash flow), and
 compares it with the revenue growth the company delivered last year.
