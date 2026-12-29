@@ -18,3 +18,36 @@ def company_value(cash_flow, growth, discount):
     total += terminal / (1 + discount) ** YEARS
 
     return total
+
+
+# The range of yearly growth we search: from shrinking 50% a year to doubling every year
+LOWEST_GROWTH = -0.50
+HIGHEST_GROWTH = 1.00
+ROUNDS = 100
+
+
+def growth_needed(price_tag, cash_flow, discount):
+    """The yearly growth over the next 10 years that makes the company worth its price tag.
+
+    Returns None if cash flow is zero or negative, or if no growth in our range fits.
+    """
+    if cash_flow <= 0:
+        return None
+
+    low = LOWEST_GROWTH
+    high = HIGHEST_GROWTH
+
+    # If even the lowest growth is worth more than the price, or the highest is worth less, no answer fits
+    if company_value(cash_flow, low, discount) > price_tag:
+        return None
+    if company_value(cash_flow, high, discount) < price_tag:
+        return None
+
+    for round_number in range(ROUNDS):
+        middle = (low + high) / 2
+        if company_value(cash_flow, middle, discount) < price_tag:
+            low = middle
+        else:
+            high = middle
+
+    return (low + high) / 2
