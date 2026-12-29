@@ -51,3 +51,37 @@ def growth_needed(price_tag, cash_flow, discount):
             high = middle
 
     return (low + high) / 2
+
+
+# Warn when free cash flow keeps less than this share of operating cash flow
+LOW_CASH_SHARE = 0.40
+
+
+def compare(company, discount):
+    """Growth the price needs against growth the company delivered last year."""
+    price_tag = company["marketCap"] + company["debt"] - company["cash"]
+    cash_flow = company["fcf"]
+    needed = growth_needed(price_tag, cash_flow, discount)
+    delivered = company["growth"] / 100
+
+    if needed is None:
+        gap = None
+    else:
+        gap = delivered - needed
+
+    warnings = []
+    if cash_flow < 0:
+        warnings.append("Free cash flow is negative, so no growth rate can justify the price.")
+    elif cash_flow < LOW_CASH_SHARE * company["ocf"]:
+        warnings.append("Free cash flow is under 40% of operating cash flow, so heavy spending makes it a shaky base.")
+
+    return {
+        "symbol": company["symbol"],
+        "name": company["name"],
+        "price_tag": price_tag,
+        "cash_flow": cash_flow,
+        "needed": needed,
+        "delivered": delivered,
+        "gap": gap,
+        "warnings": warnings,
+    }
