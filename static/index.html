@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stock Analyzer</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <h1>Stock Analyzer</h1>
+    <p class="intro">
+      A stock price is a bet on future growth. For each company this works backwards from the
+      price to the yearly growth in free cash flow it needs over the next 10 years, and compares
+      that with the revenue growth it delivered last year.
+    </p>
+
+    <label class="control" for="discount">
+      Discount rate <strong id="discount-label">10%</strong>
+      <input id="discount" type="range" min="6" max="20" step="0.5" value="10">
+    </label>
+
+    <h2>Growth needed against growth delivered</h2>
+    <svg id="chart" viewBox="0 0 640 440" role="img"
+         aria-label="Scatter chart of growth needed against growth delivered"></svg>
+    <p class="note">
+      Dots below the dashed line grew faster last year than their price needs.
+      Dots above it need faster growth than they delivered.
+    </p>
+    <p class="note" id="not-shown"></p>
+
+    <h2>All companies</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Company</th>
+          <th class="number">Growth needed</th>
+          <th class="number">Growth delivered</th>
+          <th class="number">Gap</th>
+          <th>Warnings</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,17 +1,31 @@
-"""Web server: sends the comparison for every company to the page as JSON.
+"""Web server: serves the page, and sends the comparison for every company as JSON.
 
 Run with: uv run uvicorn server:app --reload
 """
 
+from pathlib import Path
+
 from fastapi import FastAPI, Query
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from companies import load_companies
 from valuation import compare
 
+STATIC = Path(__file__).parent / "static"
+
 app = FastAPI(title="Stock Analyzer")
+# Files in the static folder (page, styles, script) are sent to the browser as they are
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 # Read market.json once when the server starts, not on every request
 COMPANIES = load_companies()
+
+
+@app.get("/")
+def home():
+    """The page itself."""
+    return FileResponse(STATIC / "index.html")
 
 
 @app.get("/api/companies")
