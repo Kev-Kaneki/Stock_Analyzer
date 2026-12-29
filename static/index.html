@@ -36,6 +36,25 @@
       <p class="note" id="not-shown"></p>
     </section>
 
+    <section class="card" id="details" hidden>
+      <div class="details-head">
+        <div>
+          <h2 id="details-name"></h2>
+          <p class="note" id="details-info"></p>
+        </div>
+        <div class="details-price">
+          <strong id="details-price"></strong>
+          <span id="details-change"></span>
+        </div>
+      </div>
+      <svg id="price-chart" viewBox="0 0 640 260" role="img" aria-label="Price over the past year"></svg>
+      <h2 class="sub">Sensitivity: growth needed per year</h2>
+      <p class="note">How the answer moves if you change the assumptions. The highlighted cell is the default.</p>
+      <div class="table-wrap">
+        <table id="sensitivity" class="sensitivity"></table>
+      </div>
+    </section>
+
     <section class="card">
       <h2>Companies</h2>
       <div id="explanation" class="explanation" hidden>

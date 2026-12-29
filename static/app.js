@@ -117,7 +117,11 @@ function drawTable(companies) {
     const button = document.createElement("button");
     button.textContent = "Explain";
     button.addEventListener("click", () => showExplanation(company));
-    cell.appendChild(button);
+    const detailsButton = document.createElement("button");
+    detailsButton.textContent = "Details";
+    detailsButton.addEventListener("click", () => showDetails(company.symbol));
+    cell.append(detailsButton, " ", button);
+    cell.className = "buttons";
     row.appendChild(cell);
 
     rows.appendChild(row);
@@ -231,6 +235,106 @@ function drawChart(companies) {
     placed.push({ x: cx, y: labelY });
     svg("text", { x: cx + 10, y: labelY, class: "dot-label" }, chart).textContent = c.symbol;
   }
+}
+
+// Open the details card for one company: price chart and sensitivity table
+async function showDetails(symbol) {
+  const response = await fetch(`/api/company/${symbol}`);
+  const detail = await response.json();
+
+  const card = document.getElementById("details");
+  card.hidden = false;
+  document.getElementById("details-name").textContent = `${detail.name} (${detail.symbol})`;
+  document.getElementById("details-info").textContent =
+    `${detail.industry}. Price as of ${detail.as_of}, from Yahoo Finance.`;
+  document.getElementById("details-price").textContent = "$" + detail.price.toFixed(2);
+
+  // Green if the price rose over the year, red if it fell
+  const direction = detail.year_change >= 0 ? "up" : "down";
+  const change = document.getElementById("details-change");
+  change.textContent =
+    (detail.year_change >= 0 ? "▲ +" : "▼ ") + percent(detail.year_change) + " over the past year";
+  change.className = direction;
+
+  drawPriceChart(detail.history, direction);
+  drawSensitivity(detail.sensitivity);
+  card.scrollIntoView({ behavior: "smooth" });
+}
+
+// A line of closing prices with a soft shaded area under it
+function drawPriceChart(history, direction) {
+  const chartArea = document.getElementById("price-chart");
+  chartArea.replaceChildren();
+  const width = 640;
+  const height = 260;
+  const left = 56;
+  const right = 16;
+  const top = 12;
+  const bottom = 30;
+
+  const dates = history.d;
+  const prices = history.v;
+  const last = prices.length - 1;
+  const low = Math.min(...prices);
+  const high = Math.max(...prices);
+
+  // Turn a point number and a price into a pixel position
+  const x = (i) => left + (i / last) * (width - left - right);
+  const y = (p) => height - bottom - ((p - low) / (high - low)) * (height - top - bottom);
+
+  // Four grid lines with price labels, from the lowest price to the highest
+  for (let k = 0; k <= 3; k++) {
+    const p = low + ((high - low) * k) / 3;
+    svg("line", { x1: left, x2: width - right, y1: y(p), y2: y(p), class: "grid" }, chartArea);
+    svg("text", { x: left - 8, y: y(p) + 4, "text-anchor": "end", class: "axis-text" }, chartArea)
+      .textContent = "$" + p.toFixed(0);
+  }
+
+  // First and last dates under the chart
+  svg("text", { x: x(0), y: height - 8, class: "axis-text" }, chartArea).textContent = dates[0];
+  svg("text", { x: x(last), y: height - 8, "text-anchor": "end", class: "axis-text" }, chartArea)
+    .textContent = dates[last];
+
+  // The shaded area and the line itself
+  const points = prices.map((p, i) => `${x(i)},${y(p)}`).join(" ");
+  const floor = height - bottom;
+  svg("polygon", { points: `${x(0)},${floor} ${points} ${x(last)},${floor}`, class: "price-area " + direction }, chartArea);
+  svg("polyline", { points: points, class: "price-line " + direction }, chartArea);
+
+  // Invisible points that show the date and price on hover
+  prices.forEach((p, i) => {
+    const point = svg("circle", { cx: x(i), cy: y(p), r: 4, class: "hover-point" }, chartArea);
+    svg("title", {}, point).textContent = `${dates[i]}: $${p.toFixed(2)}`;
+  });
+}
+
+// Rows are discount rates, columns are long run growth rates
+function drawSensitivity(table) {
+  const element = document.getElementById("sensitivity");
+  element.replaceChildren();
+
+  const header = document.createElement("tr");
+  addHeading(header, "Discount rate");
+  for (const longRun of table.long_run) {
+    addHeading(header, "Long run " + percent(longRun));
+  }
+  element.appendChild(header);
+
+  for (const row of table.rows) {
+    const line = document.createElement("tr");
+    addCell(line, percent(row.discount), "");
+    row.needed.forEach((needed, j) => {
+      const isDefault = row.discount === 0.1 && table.long_run[j] === 0.025;
+      addCell(line, percent(needed), "number" + (isDefault ? " default" : ""));
+    });
+    element.appendChild(line);
+  }
+}
+
+function addHeading(row, text) {
+  const cell = document.createElement("th");
+  cell.textContent = text;
+  row.appendChild(cell);
 }
 
 // Redraw whenever the slider moves, and once when the page opens

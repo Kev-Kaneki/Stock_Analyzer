@@ -41,7 +41,9 @@ def company_detail(symbol: str):
     if symbol not in COMPANIES:
         raise HTTPException(status_code=404, detail="Unknown company")
     company = COMPANIES[symbol]
+    prices = company["hist"]["v"]
     return {
+        "year_change": prices[-1] / prices[0] - 1,
         "symbol": symbol,
         "name": company["name"],
         "industry": company["industry"],

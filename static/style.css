@@ -88,6 +88,7 @@ tbody tr:hover { background: #1a1e24; }
 /* Numbers line up by digit and sit on the right */
 .number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 td.warning { color: var(--text-soft); font-size: 0.82rem; }
+td.buttons { white-space: nowrap; }
 
 .explanation {
   margin-bottom: 16px;
@@ -97,6 +98,24 @@ td.warning { color: var(--text-soft); font-size: 0.82rem; }
   border-radius: 6px;
 }
 .explanation p { margin: 0 0 6px; }
+
+/* Company details card */
+.details-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.details-head h2 { margin: 0; font-size: 1.3rem; }
+.details-price { text-align: right; font-variant-numeric: tabular-nums; }
+.details-price strong { display: block; font-size: 1.5rem; }
+#price-chart { width: 100%; height: auto; display: block; margin: 12px 0 8px; }
+#price-chart .grid { stroke: var(--line); }
+#price-chart .axis-text { fill: var(--text-soft); font-size: 12px; }
+#price-chart .price-line { fill: none; stroke-width: 2; }
+#price-chart .price-line.up { stroke: var(--up); }
+#price-chart .price-line.down { stroke: var(--down); }
+#price-chart .price-area { opacity: 0.12; }
+#price-chart .hover-point { fill: transparent; }
+#price-chart .hover-point:hover { fill: var(--text); }
+h2.sub { margin-top: 24px; font-size: 0.95rem; }
+.sensitivity { max-width: 480px; }
+.sensitivity td.default { background: #232831; font-weight: 600; }
 
 /* On phones the table can scroll sideways instead of squashing */
 .table-wrap { overflow-x: auto; }
