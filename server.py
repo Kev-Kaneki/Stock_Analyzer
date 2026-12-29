@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from companies import load_companies
 from explain import explain
-from valuation import compare
+from valuation import compare, sensitivity
 
 STATIC = Path(__file__).parent / "static"
 
@@ -33,6 +33,23 @@ def home():
 def companies(discount: float = Query(0.10, ge=0.06, le=0.20)):
     """Growth needed against growth delivered, for every company, at one discount rate."""
     return [compare(company, discount) for company in COMPANIES.values()]
+
+
+@app.get("/api/company/{symbol}")
+def company_detail(symbol: str):
+    """One company's price history and its sensitivity table."""
+    if symbol not in COMPANIES:
+        raise HTTPException(status_code=404, detail="Unknown company")
+    company = COMPANIES[symbol]
+    return {
+        "symbol": symbol,
+        "name": company["name"],
+        "industry": company["industry"],
+        "price": company["price"],
+        "as_of": company["asOf"],
+        "history": company["hist"],
+        "sensitivity": sensitivity(company),
+    }
 
 
 @app.get("/api/explain/{symbol}")

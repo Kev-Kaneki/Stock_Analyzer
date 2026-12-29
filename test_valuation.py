@@ -7,7 +7,7 @@ market.json is refreshed with new prices.
 from pytest import approx
 
 from companies import load_companies
-from valuation import company_value, compare, growth_needed
+from valuation import company_value, compare, growth_needed, sensitivity
 
 
 def sample_company(fcf=100, ocf=150, growth=10):
@@ -56,6 +56,16 @@ def test_compare_warnings():
     # Free cash flow of 100 is under 40% of operating cash flow of 300
     heavy_spending = compare(sample_company(ocf=300), 0.10)
     assert len(heavy_spending["warnings"]) == 1
+
+
+def test_sensitivity_table():
+    table = sensitivity(sample_company())
+    assert table["long_run"] == [0.02, 0.025, 0.03]
+    assert len(table["rows"]) == 3
+    # The middle cell uses our defaults (10% discount, 2.5% long run), so it matches growth_needed
+    assert table["rows"][1]["needed"][1] == approx(0.0771, abs=0.0001)
+    # A higher discount rate always needs more growth
+    assert table["rows"][2]["needed"][1] > table["rows"][1]["needed"][1]
 
 
 def test_every_real_company_works():

@@ -5,8 +5,8 @@ LONG_RUN_GROWTH = 0.025
 YEARS = 10
 
 
-def company_value(cash_flow, growth, discount):
-    """Today's value of 10 years of growing cash flow, plus 2.5% growth forever after."""
+def company_value(cash_flow, growth, discount, long_run=LONG_RUN_GROWTH):
+    """Today's value of 10 years of growing cash flow, plus long run growth (2.5%) forever after."""
     total = 0
     for year in range(1, YEARS + 1):
         future_cash = cash_flow * (1 + growth) ** year
@@ -14,7 +14,7 @@ def company_value(cash_flow, growth, discount):
 
     # Terminal value: every year after year 10, valued at year 10, then brought back to today
     last_cash = cash_flow * (1 + growth) ** YEARS
-    terminal = last_cash * (1 + LONG_RUN_GROWTH) / (discount - LONG_RUN_GROWTH)
+    terminal = last_cash * (1 + long_run) / (discount - long_run)
     total += terminal / (1 + discount) ** YEARS
 
     return total
@@ -26,7 +26,7 @@ HIGHEST_GROWTH = 1.00
 ROUNDS = 100
 
 
-def growth_needed(price_tag, cash_flow, discount):
+def growth_needed(price_tag, cash_flow, discount, long_run=LONG_RUN_GROWTH):
     """The yearly growth over the next 10 years that makes the company worth its price tag.
 
     Returns None if cash flow is zero or negative, or if no growth in our range fits.
@@ -38,14 +38,14 @@ def growth_needed(price_tag, cash_flow, discount):
     high = HIGHEST_GROWTH
 
     # If even the lowest growth is worth more than the price, or the highest is worth less, no answer fits
-    if company_value(cash_flow, low, discount) > price_tag:
+    if company_value(cash_flow, low, discount, long_run) > price_tag:
         return None
-    if company_value(cash_flow, high, discount) < price_tag:
+    if company_value(cash_flow, high, discount, long_run) < price_tag:
         return None
 
     for round_number in range(ROUNDS):
         middle = (low + high) / 2
-        if company_value(cash_flow, middle, discount) < price_tag:
+        if company_value(cash_flow, middle, discount, long_run) < price_tag:
             low = middle
         else:
             high = middle
@@ -87,3 +87,21 @@ def compare(company, discount):
         "gap": gap,
         "warnings": warnings,
     }
+
+
+# The assumptions the sensitivity table tries, around our defaults of 10% and 2.5%
+SENSITIVITY_DISCOUNTS = [0.08, 0.10, 0.12]
+SENSITIVITY_LONG_RUN = [0.02, 0.025, 0.03]
+
+
+def sensitivity(company):
+    """Growth needed for every mix of discount rate and long run growth, one row per discount."""
+    price_tag = company["marketCap"] + company["debt"] - company["cash"]
+    rows = []
+    for discount in SENSITIVITY_DISCOUNTS:
+        needed = [
+            growth_needed(price_tag, company["fcf"], discount, long_run)
+            for long_run in SENSITIVITY_LONG_RUN
+        ]
+        rows.append({"discount": discount, "needed": needed})
+    return {"long_run": SENSITIVITY_LONG_RUN, "rows": rows}
