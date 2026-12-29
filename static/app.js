@@ -182,8 +182,14 @@ function svg(tag, attributes, parent) {
   return element;
 }
 
+// The chart has two layers: the background (grid, axes, dashed line) is redrawn every time,
+// while each company's dot is kept and moved, so CSS can make it glide to its new place
+const backLayer = svg("g", {}, chart);
+const dotLayer = svg("g", {}, chart);
+const dotGroups = new Map();
+
 function drawChart(companies) {
-  chart.replaceChildren();
+  backLayer.replaceChildren();
 
   // Companies with no answer cannot be placed on the chart, so list them under it
   const shown = companies.filter((c) => c.needed !== null);
@@ -212,38 +218,49 @@ function drawChart(companies) {
   // Grid lines and axis numbers every 10%
   for (let step = yLow; step <= yHigh; step++) {
     const v = step / 10;
-    svg("line", { x1: LEFT, x2: WIDTH - RIGHT, y1: y(v), y2: y(v), class: "grid" }, chart);
-    svg("text", { x: LEFT - 8, y: y(v) + 4, "text-anchor": "end", class: "axis-text" }, chart)
+    svg("line", { x1: LEFT, x2: WIDTH - RIGHT, y1: y(v), y2: y(v), class: "grid" }, backLayer);
+    svg("text", { x: LEFT - 8, y: y(v) + 4, "text-anchor": "end", class: "axis-text" }, backLayer)
       .textContent = step * 10 + "%";
   }
   for (let step = xLow; step <= xHigh; step++) {
     const v = step / 10;
-    svg("line", { x1: x(v), x2: x(v), y1: TOP, y2: HEIGHT - BOTTOM, class: "grid" }, chart);
-    svg("text", { x: x(v), y: HEIGHT - BOTTOM + 18, "text-anchor": "middle", class: "axis-text" }, chart)
+    svg("line", { x1: x(v), x2: x(v), y1: TOP, y2: HEIGHT - BOTTOM, class: "grid" }, backLayer);
+    svg("text", { x: x(v), y: HEIGHT - BOTTOM + 18, "text-anchor": "middle", class: "axis-text" }, backLayer)
       .textContent = step * 10 + "%";
   }
 
   // Axis titles
-  svg("text", { x: (LEFT + WIDTH - RIGHT) / 2, y: HEIGHT - 8, "text-anchor": "middle", class: "axis-text" }, chart)
+  svg("text", { x: (LEFT + WIDTH - RIGHT) / 2, y: HEIGHT - 8, "text-anchor": "middle", class: "axis-text" }, backLayer)
     .textContent = "Growth delivered last year (revenue)";
   svg("text", {
     x: 0, y: 0, "text-anchor": "middle", class: "axis-text",
     transform: `translate(16 ${(TOP + HEIGHT - BOTTOM) / 2}) rotate(-90)`,
-  }, chart).textContent = "Growth needed per year (free cash flow)";
+  }, backLayer).textContent = "Growth needed per year (free cash flow)";
 
   // Dashed line where growth needed equals growth delivered, drawn where both axes overlap
   const start = Math.max(xLow, yLow) / 10;
   const end = Math.min(xHigh, yHigh) / 10;
-  svg("line", { x1: x(start), y1: y(start), x2: x(end), y2: y(end), class: "equal-line" }, chart);
+  svg("line", { x1: x(start), y1: y(start), x2: x(end), y2: y(end), class: "equal-line" }, backLayer);
 
   // One dot per company, with its ticker beside it
   const placed = [];
+  const stillShown = new Set();
   for (const c of shown) {
     const cx = x(c.delivered);
     const cy = y(c.needed);
-    const dot = svg("circle", { cx: cx, cy: cy, r: 6, class: "dot " + gapClass(c.gap) }, chart);
-    // Hover text
-    svg("title", {}, dot).textContent =
+    stillShown.add(c.symbol);
+
+    // First time we see a company, make its group: a dot, hover text and a label
+    let group = dotGroups.get(c.symbol);
+    if (!group) {
+      group = svg("g", { class: "dot-group" }, dotLayer);
+      svg("title", {}, svg("circle", { cx: 0, cy: 0, r: 6 }, group));
+      svg("text", { x: 10, class: "dot-label" }, group).textContent = c.symbol;
+      group.style.transform = `translate(${cx}px, ${cy}px)`;
+      dotGroups.set(c.symbol, group);
+    }
+    group.querySelector("circle").setAttribute("class", "dot " + gapClass(c.gap));
+    group.querySelector("title").textContent =
       `${c.name}: needs ${percent(c.needed)} a year, delivered ${percent(c.delivered)}`;
 
     // Move a label down if it would sit on top of one already drawn
@@ -252,7 +269,18 @@ function drawChart(companies) {
       labelY += 13;
     }
     placed.push({ x: cx, y: labelY });
-    svg("text", { x: cx + 10, y: labelY, class: "dot-label" }, chart).textContent = c.symbol;
+    group.querySelector("text").setAttribute("y", labelY - cy);
+
+    // Changing the position is all it takes: the CSS transition animates the move
+    group.style.transform = `translate(${cx}px, ${cy}px)`;
+  }
+
+  // Remove dots for companies that were unticked or have no answer now
+  for (const [symbol, group] of dotGroups) {
+    if (!stillShown.has(symbol)) {
+      group.remove();
+      dotGroups.delete(symbol);
+    }
   }
 }
 

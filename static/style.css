@@ -13,7 +13,11 @@
 
 body {
   margin: 0;
-  background: var(--surface);
+  /* A faint glow at the top of the page gives the black background some depth */
+  background:
+    radial-gradient(1100px 500px at 50% -120px, #1a2230 0%, transparent 70%),
+    var(--surface);
+  background-attachment: fixed;
   color: var(--text);
   font-family: system-ui, "Segoe UI", sans-serif;
   line-height: 1.5;
@@ -36,9 +40,18 @@ h2 { margin: 0 0 12px; font-size: 1.05rem; font-weight: 600; }
 .card {
   margin-top: 20px;
   padding: 18px 20px;
-  background: var(--panel);
+  background: linear-gradient(180deg, #171b21 0%, var(--panel) 100%);
   border: 1px solid var(--line);
   border-radius: 10px;
+  /* A soft shadow makes each card look like it floats above the page */
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 30px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+/* Pointing at a card lifts it a little */
+.card:hover {
+  transform: translateY(-2px);
+  border-color: #323843;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 16px 40px rgba(0, 0, 0, 0.55);
 }
 
 .control { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
@@ -71,15 +84,25 @@ button {
   border-radius: 6px;
   cursor: pointer;
 }
-button:hover { border-color: var(--text-soft); }
+button { transition: border-color 0.15s ease, background 0.15s ease; }
+button:hover { border-color: var(--text-soft); background: #1d2229; }
+.picker label { transition: border-color 0.15s ease, background 0.15s ease; }
+.picker label:hover { border-color: var(--text-soft); background: #1a1e24; }
 
 /* The chart scales to the page width but keeps its shape */
 #chart { width: 100%; height: auto; display: block; }
 #chart .grid { stroke: var(--line); }
 #chart .axis-text { fill: var(--text-soft); font-size: 12px; }
 #chart .equal-line { stroke: var(--text-soft); stroke-width: 1.5; stroke-dasharray: 6 5; }
-#chart .dot { stroke: var(--panel); stroke-width: 2; }
-#chart .dot-label { fill: var(--text); font-size: 12px; }
+#chart .dot { stroke: var(--panel); stroke-width: 2; transition: r 0.15s ease, fill 0.3s ease; }
+#chart .dot-label { fill: var(--text-soft); font-size: 12px; transition: fill 0.15s ease; }
+/* Each company's dot glides to its new place when the slider or tick boxes change */
+#chart .dot-group { transition: transform 0.5s ease; cursor: default; }
+/* Pointing at a dot makes it bigger, adds a glow and brightens its label */
+#chart .dot-group:hover .dot { r: 9; filter: drop-shadow(0 0 6px currentColor); }
+#chart .dot-group:hover .dot-label { fill: var(--text); font-weight: 600; }
+#chart .dot.up { color: var(--up); }
+#chart .dot.down { color: var(--down); }
 
 /* Green means it grew faster than its price needs, red means it needs more than it delivered */
 .up { color: var(--up); fill: var(--up); }
@@ -89,6 +112,7 @@ button:hover { border-color: var(--text-soft); }
 table { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
 th, td { padding: 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 th { color: var(--text-soft); font-weight: 500; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
+tbody tr { transition: background 0.15s ease; }
 tbody tr:hover { background: #1a1e24; }
 /* Numbers line up by digit and sit on the right */
 .number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -134,3 +158,9 @@ h2.sub { margin-top: 24px; font-size: 0.95rem; }
 
 /* On phones the table can scroll sideways instead of squashing */
 .table-wrap { overflow-x: auto; }
+
+/* People who turn off animations in their system settings get none here either */
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+  .card:hover { transform: none; }
+}
